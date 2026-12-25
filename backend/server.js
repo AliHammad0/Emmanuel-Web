@@ -14,12 +14,15 @@ import adminRoutes from "./routes/admin.js";
 import donationRoutes from "./routes/donationRoutes.js";
 
 const app = express();
-const port = config.PORT;
+const port = config.PORT || 8080;
 
-// Middleware
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      config.CLIENT_URL
+    ].filter(Boolean),
     credentials: true,
   })
 );
@@ -27,6 +30,21 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
+
+// Connect database before handling API requests
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("Database Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+    });
+  }
+});
 
 // Routes
 app.use("/api/auth", userRoutes);
@@ -52,18 +70,11 @@ app.use((req, res) => {
   });
 });
 
-// Start server
-const startServer = async () => {
-  try {
-    await connectDB();
+// Local server only
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}`);
+  });
+}
 
-    app.listen(port, () => {
-      console.log(`Server running on http://localhost:${port}`);
-    });
-  } catch (error) {
-    console.error("Server startup error:", error.message);
-    process.exit(1);
-  }
-};
-
-startServer();
+export default app;
