@@ -4,7 +4,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 
-const API_URL = "http://localhost:8080/api/auth";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
+
+const AUTH_URL = `${API_URL}/api/auth`;
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -27,7 +32,6 @@ export default function Signup() {
     }));
   };
 
-  // Save authentication data
   const saveAuthData = (data) => {
     if (!data?.token || !data?.user) {
       throw new Error("Authentication data missing from server");
@@ -36,12 +40,12 @@ export default function Signup() {
     localStorage.setItem("auth_token", data.token);
     localStorage.setItem("auth_user", JSON.stringify(data.user));
 
-    // Compatibility keys
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
+
+    window.dispatchEvent(new Event("auth-change"));
   };
 
-  // Redirect after successful signup/login
   const redirectUser = (data) => {
     const role = data?.user?.role;
 
@@ -52,11 +56,9 @@ export default function Signup() {
     }
   };
 
-  // Handle successful authentication
   const handleAuthSuccess = (data, message) => {
     saveAuthData(data);
     setSuccess(message);
-
     redirectUser(data);
   };
 
@@ -72,7 +74,7 @@ export default function Signup() {
     try {
       setLoading(true);
 
-      const response = await fetch(`${API_URL}/signup`, {
+      const response = await fetch(`${AUTH_URL}/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -91,7 +93,6 @@ export default function Signup() {
       }
 
       handleAuthSuccess(data, "Account created successfully!");
-
     } catch (err) {
       setError(err.message || "Something went wrong");
     } finally {
@@ -113,7 +114,7 @@ export default function Signup() {
         throw new Error("Google authentication failed");
       }
 
-      const response = await fetch(`${API_URL}/google`, {
+      const response = await fetch(`${AUTH_URL}/google`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -129,8 +130,10 @@ export default function Signup() {
         throw new Error(data.message || "Google signup failed");
       }
 
-      handleAuthSuccess(data, "Google account connected successfully!");
-
+      handleAuthSuccess(
+        data,
+        "Google account connected successfully!"
+      );
     } catch (err) {
       setError(err.message || "Google signup failed");
     } finally {

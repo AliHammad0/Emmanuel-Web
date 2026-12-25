@@ -14,39 +14,50 @@ import adminRoutes from "./routes/admin.js";
 import donationRoutes from "./routes/donationRoutes.js";
 
 const app = express();
-const port = config.PORT || 8080;
+const PORT = config.PORT || 8080;
+
+// CORS
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  config.CLIENT_URL,
+  process.env.CLIENT_URL,
+].filter(Boolean);
 
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      config.CLIENT_URL
-    ].filter(Boolean),
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Middleware
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(morgan("dev"));
 
-// Connect database before handling API requests
+// Database connection middleware
 app.use(async (req, res, next) => {
   try {
     await connectDB();
     next();
   } catch (error) {
-    console.error("Database Error:", error.message);
+    console.error("Database Connection Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Database connection failed",
     });
   }
 });
 
-// Routes
+// API Routes
 app.use("/api/auth", userRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/upload", uploadRoutes);
@@ -54,15 +65,25 @@ app.use("/api/contacts", contactRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/donations", donationRoutes);
 
-// Home route
+// Home Route
 app.get("/", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: "ETechCore Solution API is running",
   });
 });
 
-// 404 route
+// Health Check
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "API is healthy",
+    database:
+      connectDB && "Database connection middleware enabled",
+  });
+});
+
+// 404 Route
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -70,10 +91,20 @@ app.use((req, res) => {
   });
 });
 
-// Local server only
+// Error Handler
+app.use((error, req, res, next) => {
+  console.error("Server Error:", error.message);
+
+  res.status(500).json({
+    success: false,
+    message: "Internal Server Error",
+  });
+});
+
+// Local Development
 if (!process.env.VERCEL) {
-  app.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
   });
 }
 
