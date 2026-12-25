@@ -1,10 +1,10 @@
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const adminApi = async (endpoint, options = {}) => {
-  // Use the same token key as Login.jsx
   const token = localStorage.getItem("auth_token");
 
   const headers = {

@@ -13,7 +13,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080/api/auth";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
+
+const AUTH_URL = `${API_URL}/api/auth`;
 
 export default function ResetPassword() {
   const { token } = useParams();
@@ -54,7 +59,7 @@ export default function ResetPassword() {
       setLoading(true);
 
       const response = await axios.put(
-        `${API_URL}/reset-password/${token}`,
+        `${AUTH_URL}/reset-password/${encodeURIComponent(token)}`,
         {
           password,
           confirmPassword,

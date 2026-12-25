@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const getToken = () =>
@@ -111,7 +112,6 @@ export default function Dashboard() {
     setError("");
 
     try {
-      // Correct admin donations endpoint
       const donationResult = await fetchData("/api/donations");
 
       const donationList = getList(donationResult, [
@@ -122,7 +122,6 @@ export default function Dashboard() {
 
       setDonations(donationList);
 
-      // Other dashboard sections
       const [contactResult, blogResult] = await Promise.allSettled([
         fetchData("/api/contacts"),
         fetchData("/api/blogs/admin/all"),
@@ -153,7 +152,6 @@ export default function Dashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Calculate donation statistics from the actual donations list
   const totalDonations = donations.length;
 
   const confirmedDonations = donations.filter(
@@ -203,7 +201,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-7">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -229,7 +226,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Main Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total Donations"
@@ -264,7 +260,6 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Other Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <StatCard
           title="Contact Messages"
@@ -283,7 +278,6 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Financial Overview */}
       <div className="rounded-2xl bg-gradient-to-r from-[#0A3D6F] to-[#071F38] p-6 text-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -313,7 +307,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Recent Donations */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
           <div>
@@ -390,9 +383,7 @@ export default function Dashboard() {
                       <td className="px-5 py-4 text-sm text-slate-600">
                         <span className="inline-flex items-center gap-2">
                           <CalendarDays size={15} />
-                          {formatDate(
-                            donation.createdAt || donation.date
-                          )}
+                          {formatDate(donation.createdAt || donation.date)}
                         </span>
                       </td>
 
@@ -420,7 +411,6 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Recent Messages */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
           <div>

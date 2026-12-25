@@ -16,7 +16,10 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -39,10 +42,24 @@ const AdminSettings = () => {
     confirmPassword: "",
   });
 
-  const [notifications, setNotifications] = useState({
-    emailNotifications: true,
-    newUserAlerts: true,
-    contactAlerts: true,
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const saved = localStorage.getItem("adminNotifications");
+
+      return saved
+        ? JSON.parse(saved)
+        : {
+            emailNotifications: true,
+            newUserAlerts: true,
+            contactAlerts: true,
+          };
+    } catch {
+      return {
+        emailNotifications: true,
+        newUserAlerts: true,
+        contactAlerts: true,
+      };
+    }
   });
 
   useEffect(() => {
@@ -65,11 +82,11 @@ const AdminSettings = () => {
       });
     } catch {
       localStorage.removeItem("adminUser");
+      localStorage.removeItem("adminToken");
       navigate("/admin/login", { replace: true });
     }
   }, [navigate]);
 
-  // Message
   const showMessage = (text, type = "success") => {
     setMessage(text);
     setMessageType(type);
@@ -152,9 +169,9 @@ const AdminSettings = () => {
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
+      if (!response.ok || data.success === false) {
         throw new Error(data.message || "Password change failed.");
       }
 
@@ -168,11 +185,24 @@ const AdminSettings = () => {
         newPassword: "",
         confirmPassword: "",
       });
-
     } catch (error) {
       showMessage(error.message || "Something went wrong.", "error");
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  // Save Notification Preferences
+  const handleNotificationSave = () => {
+    try {
+      localStorage.setItem(
+        "adminNotifications",
+        JSON.stringify(notifications)
+      );
+
+      showMessage("Notification preferences saved on this device.");
+    } catch {
+      showMessage("Unable to save notification preferences.", "error");
     }
   };
 
@@ -404,7 +434,9 @@ const AdminSettings = () => {
                             })
                           }
                           required
-                          minLength={field.key !== "currentPassword" ? 6 : undefined}
+                          minLength={
+                            field.key !== "currentPassword" ? 6 : undefined
+                          }
                           className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 outline-none focus:border-[#0A3D6F] focus:ring-2 focus:ring-blue-100"
                         />
 
@@ -503,11 +535,7 @@ const AdminSettings = () => {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      showMessage(
-                        "Notification preferences are currently saved only on this page."
-                      )
-                    }
+                    onClick={handleNotificationSave}
                     className="flex items-center gap-2 rounded-xl bg-[#0A3D6F] px-6 py-3 font-semibold text-white hover:bg-[#071F38]"
                   >
                     <Save size={17} />

@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const BANK_DETAILS = {
@@ -75,7 +76,10 @@ export default function Donation() {
 
     setError("");
 
-    const token = localStorage.getItem("auth_token");
+    const token =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
+
     const amount = Number(formData.amount);
 
     if (!token) {
@@ -128,7 +132,8 @@ export default function Donation() {
         }),
       });
 
-      const contentType = response.headers.get("content-type") || "";
+      const contentType =
+        response.headers.get("content-type") || "";
 
       let data = {};
 
@@ -140,9 +145,6 @@ export default function Donation() {
         );
       }
 
-      console.log("DONATION API STATUS:", response.status);
-      console.log("DONATION API RESPONSE:", data);
-
       if (response.status === 401) {
         throw new Error(
           data.message ||
@@ -152,7 +154,8 @@ export default function Donation() {
 
       if (response.status === 403) {
         throw new Error(
-          data.message || "You do not have permission to submit a donation."
+          data.message ||
+            "You do not have permission to submit a donation."
         );
       }
 
@@ -185,10 +188,8 @@ export default function Donation() {
         bankDetails: data.bankDetails || BANK_DETAILS,
       });
 
-      // Clear the form only after successful submission.
       setFormData({ ...INITIAL_FORM });
 
-      // Scroll to the success section in the same position.
       setTimeout(() => {
         document.getElementById("donation-card")?.scrollIntoView({
           behavior: "smooth",
@@ -200,7 +201,7 @@ export default function Donation() {
 
       if (err instanceof TypeError) {
         setError(
-          "Cannot connect to the server. Please make sure your backend is running."
+          "Cannot connect to the server. Please check your internet connection."
         );
       } else {
         setError(
@@ -311,23 +312,23 @@ export default function Donation() {
 
       {/* HEADER */}
       <section className="relative overflow-hidden bg-[#071F38] px-5 py-16 md:py-20">
-        <div className="absolute -top-28 -left-20 w-72 h-72 rounded-full bg-[#C9A45C]/10 blur-3xl" />
-        <div className="absolute -bottom-32 -right-20 w-96 h-96 rounded-full bg-[#C9A45C]/10 blur-3xl" />
+        <div className="absolute -left-20 -top-28 h-72 w-72 rounded-full bg-[#C9A45C]/10 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-[#C9A45C]/10 blur-3xl" />
 
-        <div className="relative max-w-4xl mx-auto text-center">
-          <div className="w-16 h-16 rounded-2xl bg-[#C9A45C] flex items-center justify-center mx-auto mb-6">
+        <div className="relative mx-auto max-w-4xl text-center">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#C9A45C]">
             <Heart size={32} className="text-[#071F38]" />
           </div>
 
-          <p className="text-[#C9A45C] text-sm font-bold tracking-[3px] uppercase mb-4">
+          <p className="mb-4 text-sm font-bold uppercase tracking-[3px] text-[#C9A45C]">
             ETechCore Solution
           </p>
 
-          <h1 className="text-3xl md:text-5xl font-bold text-white mb-5">
+          <h1 className="mb-5 text-3xl font-bold text-white md:text-5xl">
             Support Our Mission
           </h1>
 
-          <p className="text-gray-300 max-w-2xl mx-auto leading-8">
+          <p className="mx-auto max-w-2xl leading-8 text-gray-300">
             Your generosity can help support meaningful initiatives
             and make a positive difference. Thank you for your kindness.
           </p>
@@ -336,26 +337,23 @@ export default function Donation() {
 
       {/* DONATION SECTION */}
       <section id="donate" className="px-5 py-14 md:py-20">
-        <div className="max-w-3xl mx-auto">
-
-          {/* SAME CARD: FORM OR SUCCESS DETAILS */}
+        <div className="mx-auto max-w-3xl">
           <div
             id="donation-card"
-            className="bg-white rounded-3xl border border-gray-100 shadow-xl p-6 sm:p-9 md:p-12"
+            className="rounded-3xl border border-gray-100 bg-white p-6 shadow-xl sm:p-9 md:p-12"
           >
             {!donationResult ? (
               <>
-                {/* DONATION FORM */}
                 <div className="mb-9">
-                  <p className="text-[#B58B54] font-bold uppercase tracking-widest text-xs mb-3">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#B58B54]">
                     Make A Contribution
                   </p>
 
-                  <h2 className="text-2xl md:text-3xl font-bold text-[#071F38]">
+                  <h2 className="text-2xl font-bold text-[#071F38] md:text-3xl">
                     Donation Details
                   </h2>
 
-                  <p className="text-gray-500 text-sm mt-3 leading-6">
+                  <p className="mt-3 text-sm leading-6 text-gray-500">
                     Please complete the information below to continue
                     with your bank transfer donation.
                   </p>
@@ -363,9 +361,9 @@ export default function Donation() {
 
                 <form onSubmit={handleSubmit}>
                   {/* PERSONAL INFORMATION */}
-                  <div className="grid md:grid-cols-2 gap-5">
+                  <div className="grid gap-5 md:grid-cols-2">
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="mb-2 block text-sm font-semibold">
                         Full Name *
                       </label>
 
@@ -385,7 +383,7 @@ export default function Donation() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="mb-2 block text-sm font-semibold">
                         Email Address *
                       </label>
 
@@ -403,7 +401,7 @@ export default function Donation() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="mb-2 block text-sm font-semibold">
                         Phone Number / WhatsApp *
                       </label>
 
@@ -421,7 +419,7 @@ export default function Donation() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="mb-2 block text-sm font-semibold">
                         Currency
                       </label>
 
@@ -436,7 +434,7 @@ export default function Donation() {
 
                   {/* PURPOSE */}
                   <div className="mt-7">
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="mb-2 block text-sm font-semibold">
                       Donation Purpose *
                     </label>
 
@@ -458,18 +456,18 @@ export default function Donation() {
 
                   {/* AMOUNT */}
                   <div className="mt-8">
-                    <label className="block text-sm font-semibold mb-4">
+                    <label className="mb-4 block text-sm font-semibold">
                       Select Donation Amount *
                     </label>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                    <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {donationAmounts.map((amount) => (
                         <button
                           key={amount}
                           type="button"
                           disabled={loading}
                           onClick={() => selectAmount(amount)}
-                          className={`amount-card border rounded-xl py-4 px-2 font-bold ${
+                          className={`amount-card rounded-xl border px-2 py-4 font-bold ${
                             Number(formData.amount) === amount
                               ? "selected"
                               : "border-gray-200"
@@ -480,7 +478,7 @@ export default function Donation() {
                       ))}
                     </div>
 
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="mb-2 block text-sm font-semibold">
                       Or Enter Custom Amount
                     </label>
 
@@ -500,9 +498,9 @@ export default function Donation() {
 
                   {/* PRAYER REQUEST */}
                   <div className="mt-7">
-                    <label className="block text-sm font-semibold mb-2">
+                    <label className="mb-2 block text-sm font-semibold">
                       Prayer Request{" "}
-                      <span className="text-gray-400 font-normal">
+                      <span className="font-normal text-gray-400">
                         (Optional)
                       </span>
                     </label>
@@ -521,8 +519,8 @@ export default function Donation() {
 
                   {/* ERROR */}
                   {error && (
-                    <div className="mt-6 flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl">
-                      <AlertCircle size={21} className="shrink-0 mt-0.5" />
+                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+                      <AlertCircle size={21} className="mt-0.5 shrink-0" />
                       <p className="text-sm">{error}</p>
                     </div>
                   )}
@@ -531,7 +529,7 @@ export default function Donation() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="donation-button w-full mt-8 flex items-center justify-center gap-3 bg-[#C9A45C] hover:bg-[#B58B54] disabled:opacity-60 disabled:cursor-not-allowed text-[#071F38] font-bold px-8 py-4 rounded-xl"
+                    className="donation-button mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-[#C9A45C] px-8 py-4 font-bold text-[#071F38] hover:bg-[#B58B54] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {loading ? (
                       <>
@@ -546,13 +544,13 @@ export default function Donation() {
                     )}
                   </button>
 
-                  <div className="flex items-start gap-3 mt-6 bg-gray-50 rounded-xl p-4">
+                  <div className="mt-6 flex items-start gap-3 rounded-xl bg-gray-50 p-4">
                     <ShieldCheck
                       size={22}
-                      className="text-[#B58B54] shrink-0"
+                      className="shrink-0 text-[#B58B54]"
                     />
 
-                    <p className="text-xs text-gray-500 leading-6">
+                    <p className="text-xs leading-6 text-gray-500">
                       Your donation request will be saved as Pending.
                       Payment is not considered received or verified
                       until the bank transfer has been checked.
@@ -562,70 +560,70 @@ export default function Donation() {
               </>
             ) : (
               <>
-                {/* SUCCESS SECTION - REPLACES FORM */}
-                <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
+                {/* SUCCESS SECTION */}
+                <div className="mb-8 text-center">
+                  <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
                     <CheckCircle size={34} className="text-green-600" />
                   </div>
 
-                  <h2 className="text-2xl md:text-3xl font-bold text-[#071F38]">
+                  <h2 className="text-2xl font-bold text-[#071F38] md:text-3xl">
                     Donation Request Submitted!
                   </h2>
 
-                  <p className="text-gray-500 mt-3 leading-7">
+                  <p className="mt-3 leading-7 text-gray-500">
                     Thank you for your generosity. Use the bank
                     details below to complete your transfer.
                   </p>
                 </div>
 
                 {/* TRACKING ID */}
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
-                  <div className="flex items-center gap-2 text-[#0A3D6F] mb-2">
+                <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[#0A3D6F]">
                     <Hash size={18} />
-                    <p className="font-bold text-sm">
+                    <p className="text-sm font-bold">
                       Your Donation Tracking ID
                     </p>
                   </div>
 
-                  <p className="font-bold text-lg break-all">
+                  <p className="break-all text-lg font-bold">
                     {donationResult.trackingId || "Not available"}
                   </p>
 
-                  <p className="text-xs text-gray-500 mt-2">
+                  <p className="mt-2 text-xs text-gray-500">
                     Keep this ID for your donation records.
                   </p>
                 </div>
 
                 {/* STATUS */}
-                <div className="flex items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 mb-7">
+                <div className="mb-7 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                   <div>
-                    <p className="font-bold text-sm text-[#071F38]">
+                    <p className="text-sm font-bold text-[#071F38]">
                       Donation Status
                     </p>
 
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="mt-1 text-xs text-gray-500">
                       Awaiting payment verification
                     </p>
                   </div>
 
-                  <span className="bg-amber-100 text-amber-800 text-xs font-bold px-4 py-2 rounded-full">
+                  <span className="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
                     {donationResult.status || "Pending"}
                   </span>
                 </div>
 
                 {/* ACCOUNT DETAILS */}
-                <div className="border border-gray-200 rounded-2xl overflow-hidden">
-                  <div className="bg-[#071F38] text-white p-5 flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-[#C9A45C] flex items-center justify-center">
+                <div className="overflow-hidden rounded-2xl border border-gray-200">
+                  <div className="flex items-center gap-3 bg-[#071F38] p-5 text-white">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A45C]">
                       <Building2 size={24} className="text-[#071F38]" />
                     </div>
 
                     <div>
-                      <h3 className="font-bold text-lg">
+                      <h3 className="text-lg font-bold">
                         Bank Transfer Details
                       </h3>
 
-                      <p className="text-gray-300 text-xs">
+                      <p className="text-xs text-gray-300">
                         FCMB Bank Account
                       </p>
                     </div>
@@ -633,7 +631,7 @@ export default function Donation() {
 
                   <div className="p-5 sm:p-7">
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Bank Name
                       </span>
                       <strong>
@@ -643,7 +641,7 @@ export default function Donation() {
                     </div>
 
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Account Name
                       </span>
                       <strong className="text-right">
@@ -653,7 +651,7 @@ export default function Donation() {
                     </div>
 
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Account Number
                       </span>
 
@@ -666,7 +664,7 @@ export default function Donation() {
                         <button
                           type="button"
                           onClick={copyAccountNumber}
-                          className="p-2 rounded-lg bg-[#C9A45C]/15 hover:bg-[#C9A45C]/30 transition"
+                          className="rounded-lg bg-[#C9A45C]/15 p-2 transition hover:bg-[#C9A45C]/30"
                           title="Copy account number"
                         >
                           {copied ? (
@@ -679,7 +677,7 @@ export default function Donation() {
                     </div>
 
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Donation Amount
                       </span>
 
@@ -689,24 +687,24 @@ export default function Donation() {
                     </div>
 
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Purpose
                       </span>
                       <strong>{donationResult.purpose}</strong>
                     </div>
 
                     <div className="bank-row">
-                      <span className="text-gray-500 text-sm">
+                      <span className="text-sm text-gray-500">
                         Donation ID
                       </span>
 
-                      <span className="text-xs text-gray-600 break-all text-right">
+                      <span className="break-all text-right text-xs text-gray-600">
                         {donationResult.trackingId}
                       </span>
                     </div>
 
                     {copied && (
-                      <p className="text-green-600 text-sm mt-3 font-semibold">
+                      <p className="mt-3 text-sm font-semibold text-green-600">
                         Account number copied successfully!
                       </p>
                     )}
@@ -714,12 +712,12 @@ export default function Donation() {
                 </div>
 
                 {/* WHATSAPP */}
-                <div className="mt-7 bg-[#F7F8FA] rounded-2xl p-5 sm:p-7">
-                  <h3 className="text-lg font-bold mb-3">
+                <div className="mt-7 rounded-2xl bg-[#F7F8FA] p-5 sm:p-7">
+                  <h3 className="mb-3 text-lg font-bold">
                     Send Your Payment Proof
                   </h3>
 
-                  <p className="text-sm text-gray-600 leading-7 mb-5">
+                  <p className="mb-5 text-sm leading-7 text-gray-600">
                     After completing your bank transfer, open WhatsApp
                     using the button below. Your donation details will
                     be included in the message. Attach your payment
@@ -729,7 +727,7 @@ export default function Donation() {
                   <button
                     type="button"
                     onClick={sendPaymentProof}
-                    className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold py-4 px-6 rounded-xl transition"
+                    className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#25D366] px-6 py-4 font-bold text-white transition hover:bg-[#1EBE5D]"
                   >
                     <MessageCircle size={22} />
                     Send Payment Proof on WhatsApp
@@ -740,7 +738,7 @@ export default function Donation() {
                 <button
                   type="button"
                   onClick={() => navigate("/my-donations")}
-                  className="w-full mt-4 flex items-center justify-center gap-2 bg-[#0A3D6F] hover:bg-[#071F38] text-white font-bold py-4 px-6 rounded-xl transition"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A3D6F] px-6 py-4 font-bold text-white transition hover:bg-[#071F38]"
                 >
                   <Heart size={19} />
                   View My Donations
@@ -760,13 +758,13 @@ export default function Donation() {
                       behavior: "smooth",
                     });
                   }}
-                  className="w-full mt-3 flex items-center justify-center gap-2 border border-gray-200 hover:bg-gray-50 text-[#071F38] font-semibold py-3 px-6 rounded-xl transition"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-6 py-3 font-semibold text-[#071F38] transition hover:bg-gray-50"
                 >
                   <ArrowLeft size={18} />
                   Make Another Donation
                 </button>
 
-                <p className="text-xs text-gray-400 text-center mt-6 leading-6">
+                <p className="mt-6 text-center text-xs leading-6 text-gray-400">
                   Your donation remains Pending until the bank
                   transfer has been verified by the team.
                 </p>
@@ -778,18 +776,18 @@ export default function Donation() {
 
       {/* FOOTER */}
       <footer className="bg-[#071F38] px-5 py-8 text-center">
-        <div className="flex items-center justify-center gap-2 text-[#C9A45C] mb-3">
+        <div className="mb-3 flex items-center justify-center gap-2 text-[#C9A45C]">
           <Heart size={19} />
           <span className="font-bold tracking-wide">
             ETechCore Solution
           </span>
         </div>
 
-        <p className="text-gray-400 text-xs">
+        <p className="text-xs text-gray-400">
           Building with Faith. Growing with Purpose.
         </p>
 
-        <p className="text-gray-500 text-xs mt-3">
+        <p className="mt-3 text-xs text-gray-500">
           © {new Date().getFullYear()} ETechCore Solution. All rights reserved.
         </p>
       </footer>

@@ -8,10 +8,12 @@ import {
   ImagePlus,
   X,
   FileText,
-  Eye,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
 
 const categories = ["Faith", "Business", "Mindset", "General"];
 
@@ -40,10 +42,9 @@ export default function EditBlog() {
     publicId: "",
   });
 
-  // Admin token
   const token = localStorage.getItem("adminToken");
 
-  // Load existing blog
+  // Load Existing Blog
   useEffect(() => {
     const fetchBlog = async () => {
       try {
@@ -54,20 +55,27 @@ export default function EditBlog() {
           throw new Error("Admin login required. Please login again.");
         }
 
-        const response = await fetch(`${API_URL}/api/blogs/${id}`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const response = await fetch(
+          `${API_URL}/api/blogs/${encodeURIComponent(id)}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
 
-        if (!response.ok) {
+        if (!response.ok || result.success === false) {
           throw new Error(result.message || "Blog could not be loaded.");
         }
 
-        const blog = result.blog || result.data?.blog || result.data || result;
+        const blog =
+          result.blog ||
+          result.data?.blog ||
+          result.data ||
+          result;
 
         if (!blog || !blog._id) {
           throw new Error("Blog not found.");
@@ -83,7 +91,10 @@ export default function EditBlog() {
           title: blog.title || "",
           slug: blog.slug || "",
           category: blog.category || "General",
-          description: blog.description || blog.shortDescription || "",
+          description:
+            blog.description ||
+            blog.shortDescription ||
+            "",
           content: blog.content || "",
           author: blog.author || "",
           imageUrl: existingImage,
@@ -91,7 +102,6 @@ export default function EditBlog() {
         });
 
         setImagePreview(existingImage);
-
       } catch (err) {
         setError(err.message || "Something went wrong.");
       } finally {
@@ -99,10 +109,15 @@ export default function EditBlog() {
       }
     };
 
-    if (id) fetchBlog();
+    if (id) {
+      fetchBlog();
+    } else {
+      setError("Blog ID is missing.");
+      setLoading(false);
+    }
   }, [id, token]);
 
-  // Handle input
+  // Handle Input
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -121,7 +136,7 @@ export default function EditBlog() {
     }));
   };
 
-  // Select image
+  // Select Image
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
 
@@ -146,13 +161,21 @@ export default function EditBlog() {
     }
 
     setError("");
+    setSuccess("");
+
+    if (imagePreview && imageFile) {
+      URL.revokeObjectURL(imagePreview);
+    }
+
     setImageFile(file);
 
     const preview = URL.createObjectURL(file);
     setImagePreview(preview);
+
+    e.target.value = "";
   };
 
-  // Upload image to Cloudinary through backend
+  // Upload Image to Cloudinary
   const uploadImage = async () => {
     if (!imageFile) return formData.imageUrl;
 
@@ -170,9 +193,9 @@ export default function EditBlog() {
         body: uploadData,
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
+      if (!response.ok || result.success === false) {
         throw new Error(result.message || "Image upload failed.");
       }
 
@@ -184,20 +207,27 @@ export default function EditBlog() {
         throw new Error("Image URL missing from upload response.");
       }
 
+      const uploadedPublicId =
+        result.publicId ||
+        result.data?.publicId ||
+        "";
+
       setFormData((prev) => ({
         ...prev,
         imageUrl: uploadedUrl,
-        publicId: result.publicId || result.data?.publicId || "",
+        publicId: uploadedPublicId,
       }));
 
-      return uploadedUrl;
-
+      return {
+        imageUrl: uploadedUrl,
+        publicId: uploadedPublicId,
+      };
     } finally {
       setUploading(false);
     }
   };
 
-  // Update blog
+  // Update Blog
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -220,16 +250,18 @@ export default function EditBlog() {
       setSaving(true);
 
       if (!token) {
-        throw new Error("Admin login required.");
+        throw new Error("Admin login required. Please login again.");
       }
 
-      // Upload new image if selected
       let finalImageUrl = formData.imageUrl;
       let finalPublicId = formData.publicId;
 
+      // Upload New Image
       if (imageFile) {
-        finalImageUrl = await uploadImage();
-        finalPublicId = formData.publicId;
+        const uploaded = await uploadImage();
+
+        finalImageUrl = uploaded.imageUrl;
+        finalPublicId = uploaded.publicId;
       }
 
       const payload = {
@@ -244,16 +276,19 @@ export default function EditBlog() {
         publicId: finalPublicId,
       };
 
-      const response = await fetch(`${API_URL}/api/blogs/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        `${API_URL}/api/blogs/${encodeURIComponent(id)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok || result.success === false) {
         throw new Error(result.message || "Blog update failed.");
@@ -264,7 +299,6 @@ export default function EditBlog() {
       setTimeout(() => {
         navigate("/admin/blogs");
       }, 1000);
-
     } catch (err) {
       setError(err.message || "Unable to update blog.");
     } finally {
@@ -272,7 +306,7 @@ export default function EditBlog() {
     }
   };
 
-  // Remove selected image
+  // Remove Selected Image
   const removeImage = () => {
     if (imagePreview && imageFile) {
       URL.revokeObjectURL(imagePreview);
@@ -280,6 +314,7 @@ export default function EditBlog() {
 
     setImageFile(null);
     setImagePreview("");
+
     setFormData((prev) => ({
       ...prev,
       imageUrl: "",
@@ -287,12 +322,18 @@ export default function EditBlog() {
     }));
   };
 
+  // Loading Screen
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="animate-spin text-blue-700 mx-auto mb-3" size={35} />
-          <p className="text-gray-600 font-medium">Loading blog...</p>
+          <Loader2
+            className="animate-spin text-blue-700 mx-auto mb-3"
+            size={35}
+          />
+          <p className="text-gray-600 font-medium">
+            Loading blog...
+          </p>
         </div>
       </div>
     );
@@ -300,12 +341,10 @@ export default function EditBlog() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-
       <div className="max-w-5xl mx-auto">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-
           <div>
             <Link
               to="/admin/blogs"
@@ -330,7 +369,6 @@ export default function EditBlog() {
               ETechCore Solution
             </span>
           </div>
-
         </div>
 
         {/* Alerts */}
@@ -351,7 +389,6 @@ export default function EditBlog() {
 
           {/* Basic Information */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-7">
-
             <h2 className="text-lg font-bold text-[#071F38] mb-1">
               Blog Information
             </h2>
@@ -451,13 +488,11 @@ export default function EditBlog() {
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#C9A45C]"
                 />
               </div>
-
             </div>
           </div>
 
           {/* Blog Image */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-7">
-
             <h2 className="text-lg font-bold text-[#071F38] mb-2">
               Blog Featured Image
             </h2>
@@ -468,7 +503,6 @@ export default function EditBlog() {
 
             {imagePreview ? (
               <div className="relative max-w-lg">
-
                 <img
                   src={imagePreview}
                   alt="Blog preview"
@@ -483,11 +517,9 @@ export default function EditBlog() {
                 >
                   <X size={18} />
                 </button>
-
               </div>
             ) : (
               <label className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-10 cursor-pointer hover:border-[#C9A45C] hover:bg-yellow-50/30 transition">
-
                 <ImagePlus size={38} className="text-gray-400 mb-3" />
 
                 <span className="font-semibold text-gray-700">
@@ -504,7 +536,6 @@ export default function EditBlog() {
                   onChange={handleImageChange}
                   className="hidden"
                 />
-
               </label>
             )}
 
@@ -521,12 +552,10 @@ export default function EditBlog() {
                 />
               </label>
             )}
-
           </div>
 
-          {/* Content */}
+          {/* Blog Content */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-7">
-
             <h2 className="text-lg font-bold text-[#071F38] mb-2">
               Blog Content *
             </h2>
@@ -548,12 +577,10 @@ export default function EditBlog() {
             <div className="text-xs text-gray-400 text-right mt-2">
               {formData.content.length} characters
             </div>
-
           </div>
 
           {/* Buttons */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col sm:flex-row justify-between gap-3">
-
             <Link
               to="/admin/blogs"
               className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50 transition"
@@ -579,11 +606,8 @@ export default function EditBlog() {
                 </>
               )}
             </button>
-
           </div>
-
         </form>
-
       </div>
     </div>
   );

@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, User, BookOpen } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
 
 export default function BlogDetails() {
   const { slug } = useParams();
@@ -19,7 +22,7 @@ export default function BlogDetails() {
         setError("");
 
         const response = await fetch(
-          `${API_URL}/api/blogs/${slug}`
+          `${API_URL}/api/blogs/${encodeURIComponent(slug)}`
         );
 
         const data = await response.json();
@@ -30,13 +33,15 @@ export default function BlogDetails() {
 
         setBlog(data.blog);
       } catch (err) {
-        setError(err.message);
+        setError(err.message || "Unable to load blog.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBlog();
+    if (slug) {
+      fetchBlog();
+    }
   }, [slug]);
 
   if (loading) {
@@ -53,10 +58,12 @@ export default function BlogDetails() {
         <h2 className="text-2xl font-bold text-[#0A3D6F]">
           Blog Not Found
         </h2>
-        <p className="text-gray-500 mt-3">{error}</p>
+
+        <p className="mt-3 text-gray-500">{error}</p>
+
         <Link
           to="/blog"
-          className="inline-block mt-6 text-[#C9A45C] font-bold"
+          className="mt-6 inline-block font-bold text-[#C9A45C]"
         >
           Back to Blogs
         </Link>
@@ -66,71 +73,77 @@ export default function BlogDetails() {
 
   return (
     <section
-      className="max-w-5xl mx-auto px-6 py-16"
+      className="mx-auto max-w-5xl px-6 py-16"
       style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
     >
       <Link
         to="/blog"
-        className="inline-flex items-center gap-2 text-[#0A3D6F] font-bold hover:text-[#C9A45C]"
+        className="inline-flex items-center gap-2 font-bold text-[#0A3D6F] hover:text-[#C9A45C]"
       >
         <ArrowLeft size={18} />
         Back to Blogs
       </Link>
 
       <div className="mt-10">
-        <span className="text-[#C9A45C] font-bold tracking-widest text-sm uppercase">
-          {blog.category}
+        <span className="text-sm font-bold uppercase tracking-widest text-[#C9A45C]">
+          {blog.category || "GENERAL"}
         </span>
 
-        <h1 className="text-3xl md:text-5xl font-bold text-[#0A3D6F] mt-5 leading-tight">
+        <h1 className="mt-5 text-3xl font-bold leading-tight text-[#0A3D6F] md:text-5xl">
           {blog.title}
         </h1>
 
-        <p className="text-gray-500 text-lg mt-5 leading-8">
+        <p className="mt-5 text-lg leading-8 text-gray-500">
           {blog.excerpt}
         </p>
 
-        <div className="flex flex-wrap gap-6 mt-7 text-sm text-gray-500">
+        <div className="mt-7 flex flex-wrap gap-6 text-sm text-gray-500">
           <span className="flex items-center gap-2">
             <User size={16} />
-            {blog.author}
+            {blog.author || "ETechCore Solution"}
           </span>
 
           <span className="flex items-center gap-2">
             <Calendar size={16} />
-            {new Date(blog.createdAt).toLocaleDateString()}
+            {blog.createdAt
+              ? new Date(blog.createdAt).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : ""}
           </span>
         </div>
 
-        {blog.image && (
+        {(blog.image || blog.featuredImage) && (
           <img
-            src={blog.image}
-            alt={blog.title}
-            className="w-full max-h-[500px] object-cover rounded-2xl mt-10"
+            src={blog.image || blog.featuredImage}
+            alt={blog.title || "Blog image"}
+            className="mt-10 max-h-[500px] w-full rounded-2xl object-cover"
           />
         )}
 
-        <article className="mt-10 text-gray-700 text-lg leading-9 whitespace-pre-line">
+        <article className="mt-10 whitespace-pre-line text-lg leading-9 text-gray-700">
           {blog.content}
         </article>
 
-        <div className="mt-14 p-8 rounded-2xl bg-[#071F38] text-white text-center">
+        <div className="mt-14 rounded-2xl bg-[#071F38] p-8 text-center text-white">
           <BookOpen
             size={35}
             className="mx-auto text-[#C9A45C]"
           />
 
-          <h2 className="text-2xl font-bold mt-4">
+          <h2 className="mt-4 text-2xl font-bold">
             Keep Growing With Purpose
           </h2>
 
-          <p className="text-gray-300 mt-3">
+          <p className="mt-3 text-gray-300">
             Continue your journey of faith, entrepreneurship and success.
           </p>
 
           <Link
             to="/contact"
-            className="inline-block mt-6 bg-[#C9A45C] text-white px-7 py-3 rounded-lg font-bold"
+            className="mt-6 inline-block rounded-lg bg-[#C9A45C] px-7 py-3 font-bold text-white"
           >
             Share Your Story
           </Link>

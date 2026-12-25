@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
+
+const AUTH_URL = `${API_URL}/api/auth`;
 
 export default function Login() {
   const navigate = useNavigate();
@@ -38,7 +41,7 @@ export default function Login() {
     }));
   };
 
-  // Save User Login
+  // Save Login Data
   const saveLogin = (data, message) => {
     const token = data?.token;
     const user = data?.user;
@@ -53,11 +56,15 @@ export default function Login() {
       localStorage.setItem("auth_token", token);
       localStorage.setItem("auth_user", JSON.stringify(user));
 
-      const savedToken = localStorage.getItem("auth_token");
-      const savedUser = localStorage.getItem("auth_user");
+      // Compatibility with existing app
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
 
-      if (savedToken !== token || !savedUser) {
-        throw new Error("Login data browser mein save nahi ho saka.");
+      if (
+        localStorage.getItem("auth_token") !== token ||
+        !localStorage.getItem("auth_user")
+      ) {
+        throw new Error("Login data save nahi ho saka.");
       }
 
       window.dispatchEvent(new Event("auth-change"));
@@ -85,7 +92,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/login`, {
+      const response = await fetch(`${AUTH_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -105,7 +112,10 @@ export default function Login() {
       saveLogin(data, "Login successful!");
     } catch (err) {
       console.error("LOGIN ERROR:", err);
-      setError(err.message || "Something went wrong.");
+
+      setError(
+        err.message || "Unable to login. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -126,7 +136,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/auth/google`, {
+      const response = await fetch(`${AUTH_URL}/google`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -145,7 +155,10 @@ export default function Login() {
       saveLogin(data, "Google login successful!");
     } catch (err) {
       console.error("GOOGLE LOGIN ERROR:", err);
-      setError(err.message || "Google login failed.");
+
+      setError(
+        err.message || "Google login failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -157,6 +170,7 @@ export default function Login() {
       style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
     >
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8">
+
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-[#0A3D6F] rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
@@ -174,20 +188,27 @@ export default function Login() {
 
         {/* Error */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg mb-5 text-sm">
+          <div
+            role="alert"
+            className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg mb-5 text-sm"
+          >
             {error}
           </div>
         )}
 
         {/* Success */}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg mb-5 text-sm">
+          <div
+            role="status"
+            className="bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg mb-5 text-sm"
+          >
             {success}
           </div>
         )}
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
+
           {/* Email */}
           <div>
             <label className="block text-sm font-semibold mb-2 text-[#071F38]">
@@ -236,7 +257,9 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="text-gray-500 hover:text-[#C9A45C] shrink-0"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={
+                  showPassword ? "Hide password" : "Show password"
+                }
               >
                 {showPassword ? (
                   <EyeOff size={19} />

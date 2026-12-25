@@ -11,7 +11,12 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080/api/auth";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
+
+const AUTH_URL = `${API_URL}/api/auth`;
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -34,7 +39,7 @@ export default function ForgotPassword() {
       setLoading(true);
 
       const response = await axios.post(
-        `${API_URL}/forgot-password`,
+        `${AUTH_URL}/forgot-password`,
         { email: email.trim().toLowerCase() }
       );
 

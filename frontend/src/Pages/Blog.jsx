@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -13,7 +12,8 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const categoryIcons = {
@@ -69,7 +69,6 @@ export default function Blog() {
       className="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20"
       style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
     >
-      {/* Page Header */}
       <div className="mx-auto max-w-3xl text-center">
         <span className="text-sm font-bold tracking-[0.2em] text-[#C9A45C]">
           BLOG & INSPIRATION
@@ -85,7 +84,6 @@ export default function Blog() {
         </p>
       </div>
 
-      {/* Loading */}
       {loading && (
         <div className="mt-14 grid auto-rows-fr grid-cols-1 items-stretch gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((item) => (
@@ -106,7 +104,6 @@ export default function Blog() {
         </div>
       )}
 
-      {/* Error */}
       {!loading && error && (
         <div className="py-16 text-center">
           <p className="mb-5 text-red-500">{error}</p>
@@ -121,7 +118,6 @@ export default function Blog() {
         </div>
       )}
 
-      {/* Empty State */}
       {!loading && !error && blogs.length === 0 && (
         <div className="py-20 text-center">
           <BookOpen
@@ -139,7 +135,6 @@ export default function Blog() {
         </div>
       )}
 
-      {/* Blog Cards */}
       {!loading && !error && blogs.length > 0 && (
         <div className="mt-14 grid auto-rows-fr grid-cols-1 items-stretch gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {blogs.map((blog) => {
@@ -155,7 +150,6 @@ export default function Blog() {
                 key={blog._id}
                 className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
               >
-                {/* Same Size Image */}
                 <Link
                   to={`/blog/${blog.slug}`}
                   className="block aspect-video w-full shrink-0 overflow-hidden bg-gray-100"
@@ -186,10 +180,7 @@ export default function Blog() {
                   </div>
                 </Link>
 
-                {/* Blog Content */}
                 <div className="flex flex-1 flex-col p-6 sm:p-7">
-
-                  {/* Category */}
                   <div className="flex items-center gap-2">
                     <Icon
                       size={17}
@@ -201,19 +192,16 @@ export default function Blog() {
                     </span>
                   </div>
 
-                  {/* Title */}
                   <Link to={`/blog/${blog.slug}`}>
                     <h2 className="mt-4 line-clamp-2 min-h-[56px] text-xl font-bold leading-7 text-[#0A3D6F] transition-colors duration-200 hover:text-[#C9A45C]">
                       {blog.title}
                     </h2>
                   </Link>
 
-                  {/* Excerpt */}
                   <p className="mt-3 line-clamp-3 min-h-[84px] leading-7 text-gray-500">
                     {blog.excerpt || ""}
                   </p>
 
-                  {/* Author and Date */}
                   <div className="mt-auto flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-5 text-xs text-gray-400">
                     <span className="flex min-w-0 items-center gap-2">
                       <User size={14} className="shrink-0" />
@@ -239,7 +227,6 @@ export default function Blog() {
                     </span>
                   </div>
 
-                  {/* Read More */}
                   <Link
                     to={`/blog/${blog.slug}`}
                     className="mt-5 inline-flex w-fit items-center gap-2 font-bold text-[#0A3D6F] transition hover:text-[#C9A45C]"

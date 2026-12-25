@@ -8,7 +8,6 @@ import {
   Trash2,
   X,
   MessageSquare,
-  Clock,
   CheckCircle,
   AlertCircle,
   User,
@@ -16,7 +15,8 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const getToken = () =>
@@ -209,7 +209,6 @@ export default function Contacts() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -233,7 +232,6 @@ export default function Contacts() {
         </button>
       </div>
 
-      {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between">
@@ -276,7 +274,6 @@ export default function Contacts() {
         </div>
       </div>
 
-      {/* Messages */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -421,7 +418,6 @@ export default function Contacts() {
         )}
       </div>
 
-      {/* Message Details Modal */}
       {selectedContact && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"

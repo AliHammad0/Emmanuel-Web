@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -22,7 +23,12 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
+
+const AUTH_URL = `${API_URL}/api/auth`;
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -59,11 +65,35 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState("");
 
-  const token = localStorage.getItem("auth_token");
+  // API response helper
+  const getResponseData = async (response) => {
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.success === false) {
+      throw new Error(
+        data.message || `Request failed (${response.status})`
+      );
+    }
+
+    return data;
+  };
+
+  // Logout on expired session
+  const handleSessionExpired = () => {
+    localStorage.removeItem("auth_token");
+    localStorage.removeItem("auth_user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    window.dispatchEvent(new Event("auth-change"));
+    navigate("/login", { replace: true });
+  };
 
   // Fetch Profile
   const fetchProfile = async () => {
-    const authToken = localStorage.getItem("auth_token");
+    const authToken =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
 
     if (!authToken) {
       navigate("/login", { replace: true });
@@ -74,25 +104,19 @@ export default function Profile() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/api/auth/profile`, {
+      const response = await fetch(`${AUTH_URL}/profile`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${authToken}`,
         },
       });
 
-      const data = await response.json();
-
       if (response.status === 401) {
-        localStorage.removeItem("auth_token");
-        localStorage.removeItem("auth_user");
-        navigate("/login", { replace: true });
+        handleSessionExpired();
         return;
       }
 
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to load profile.");
-      }
+      const data = await getResponseData(response);
 
       if (!data.user) {
         throw new Error("User profile not found.");
@@ -108,8 +132,10 @@ export default function Profile() {
       });
 
       localStorage.setItem("auth_user", JSON.stringify(data.user));
+      localStorage.setItem("user", JSON.stringify(data.user));
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      console.error("FETCH PROFILE ERROR:", err);
+      setError(err.message || "Unable to load profile.");
     } finally {
       setLoading(false);
     }
@@ -139,17 +165,19 @@ export default function Profile() {
       return;
     }
 
-    const authToken = localStorage.getItem("auth_token");
+    const authToken =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
 
     if (!authToken) {
-      navigate("/login", { replace: true });
+      handleSessionExpired();
       return;
     }
 
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_URL}/api/auth/profile`, {
+      const response = await fetch(`${AUTH_URL}/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -163,18 +191,12 @@ export default function Profile() {
         }),
       });
 
-      const data = await response.json();
-
       if (response.status === 401) {
-        localStorage.removeItem("auth_token");
-        localStorage.removeItem("auth_user");
-        navigate("/login", { replace: true });
+        handleSessionExpired();
         return;
       }
 
-      if (!response.ok) {
-        throw new Error(data.message || "Profile update failed.");
-      }
+      const data = await getResponseData(response);
 
       if (!data.user) {
         throw new Error("Updated profile was not returned by server.");
@@ -190,10 +212,14 @@ export default function Profile() {
       });
 
       localStorage.setItem("auth_user", JSON.stringify(data.user));
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      window.dispatchEvent(new Event("auth-change"));
 
       setEditing(false);
       setSuccess("Profile updated successfully!");
     } catch (err) {
+      console.error("UPDATE PROFILE ERROR:", err);
       setError(err.message || "Unable to update profile.");
     } finally {
       setSaving(false);
@@ -251,15 +277,18 @@ export default function Profile() {
     }
 
     if (currentPassword === newPassword) {
-      setPasswordError("New password must be different from current password.");
+      setPasswordError(
+        "New password must be different from current password."
+      );
       return;
     }
 
-    const authToken = localStorage.getItem("auth_token");
+    const authToken =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
 
     if (!authToken) {
-      setPasswordError("Your session has expired. Please login again.");
-      navigate("/login", { replace: true });
+      handleSessionExpired();
       return;
     }
 
@@ -267,7 +296,7 @@ export default function Profile() {
       setPasswordSaving(true);
 
       const response = await fetch(
-        `${API_URL}/api/auth/change-password`,
+        `${AUTH_URL}/change-password`,
         {
           method: "PUT",
           headers: {
@@ -278,23 +307,24 @@ export default function Profile() {
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (response.status === 401) {
-        // A wrong current password should show an error.
-        // Only clear the session if the server identifies it as expired.
+        const message = data.message?.toLowerCase() || "";
+
         if (
-          data.message?.toLowerCase().includes("token") ||
-          data.message?.toLowerCase().includes("unauthorized") ||
-          data.message?.toLowerCase().includes("session")
+          message.includes("token") ||
+          message.includes("unauthorized") ||
+          message.includes("session") ||
+          message.includes("expired")
         ) {
-          localStorage.removeItem("auth_token");
-          localStorage.removeItem("auth_user");
-          navigate("/login", { replace: true });
+          handleSessionExpired();
           return;
         }
 
-        throw new Error(data.message || "Current password is incorrect.");
+        throw new Error(
+          data.message || "Current password is incorrect."
+        );
       }
 
       if (!response.ok || data.success === false) {
@@ -317,7 +347,10 @@ export default function Profile() {
         data.message || "Password changed successfully!"
       );
     } catch (err) {
-      setPasswordError(err.message || "Unable to change password.");
+      console.error("CHANGE PASSWORD ERROR:", err);
+      setPasswordError(
+        err.message || "Unable to change password."
+      );
     } finally {
       setPasswordSaving(false);
     }
@@ -335,9 +368,10 @@ export default function Profile() {
   const handleLogout = () => {
     localStorage.removeItem("auth_token");
     localStorage.removeItem("auth_user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
     window.dispatchEvent(new Event("auth-change"));
-
     navigate("/login", { replace: true });
   };
 

@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -18,7 +18,8 @@ import {
 import adminApi from "./adminApi";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:8080"
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
 ).replace(/\/$/, "");
 
 const BLOG_CATEGORIES = [
@@ -52,6 +53,22 @@ export default function BlogCreate() {
 
   const inputClass =
     "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#0A3D6F] focus:ring-2 focus:ring-blue-100";
+
+  const imagePreview = useMemo(() => {
+    if (selectedImage) {
+      return URL.createObjectURL(selectedImage);
+    }
+
+    return form.featuredImage;
+  }, [selectedImage, form.featuredImage]);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -191,10 +208,6 @@ export default function BlogCreate() {
     const input = document.getElementById("blog-image");
     if (input) input.value = "";
   };
-
-  const imagePreview = selectedImage
-    ? URL.createObjectURL(selectedImage)
-    : form.featuredImage;
 
   return (
     <div

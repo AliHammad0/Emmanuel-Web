@@ -6,9 +6,13 @@ import {
   Send,
   CheckCircle,
   Target,
+  LoaderCircle,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
 
 const initialForm = {
   name: "",
@@ -24,10 +28,12 @@ export default function Contact() {
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
     setSuccess("");
     setError("");
@@ -35,6 +41,8 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (loading) return;
 
     setLoading(true);
     setSuccess("");
@@ -46,20 +54,34 @@ export default function Contact() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
+          subject: form.subject.trim(),
+          message: form.message.trim(),
+        }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        throw new Error(data.message || "Something went wrong.");
+      if (!response.ok || data.success === false) {
+        throw new Error(
+          data.message || "Unable to send your message."
+        );
       }
 
-      setSuccess("Thank you! Your message has been sent successfully.");
+      setSuccess(
+        data.message ||
+          "Thank you! Your message has been sent successfully."
+      );
+
       setForm(initialForm);
     } catch (err) {
+      console.error("CONTACT FORM ERROR:", err);
+
       setError(
-        err.message || "Unable to send your message. Please try again."
+        err.message ||
+          "Unable to send your message. Please try again."
       );
     } finally {
       setLoading(false);
@@ -91,7 +113,6 @@ export default function Contact() {
       {/* CONTACT SECTION */}
       <section id="contact-form" className="py-20 md:py-24">
         <div className="max-w-7xl mx-auto px-6">
-
           <div className="grid lg:grid-cols-2 gap-14 lg:gap-20">
 
             {/* LEFT CONTENT */}
@@ -176,7 +197,6 @@ export default function Contact() {
 
             {/* RIGHT FORM */}
             <div className="bg-white border border-gray-100 rounded-2xl shadow-xl p-7 md:p-10">
-
               <h3 className="text-2xl font-bold mb-2">
                 Send Us a Message
               </h3>
@@ -202,7 +222,9 @@ export default function Contact() {
                     minLength={2}
                     maxLength={50}
                     placeholder="Enter your full name"
-                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition"
+                    autoComplete="name"
+                    disabled={loading}
+                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition disabled:opacity-60"
                   />
                 </div>
 
@@ -218,8 +240,11 @@ export default function Contact() {
                     value={form.email}
                     onChange={handleChange}
                     required
+                    maxLength={100}
                     placeholder="Enter your email address"
-                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition"
+                    autoComplete="email"
+                    disabled={loading}
+                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition disabled:opacity-60"
                   />
                 </div>
 
@@ -234,7 +259,8 @@ export default function Contact() {
                     value={form.subject}
                     onChange={handleChange}
                     required
-                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition text-gray-700"
+                    disabled={loading}
+                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition text-gray-700 disabled:opacity-60"
                   >
                     <option value="">Choose a service</option>
                     <option value="Social Media Management">
@@ -267,13 +293,17 @@ export default function Contact() {
                     maxLength={2000}
                     rows={5}
                     placeholder="Tell us about your requirements..."
-                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition resize-none"
+                    disabled={loading}
+                    className="w-full px-4 py-4 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:border-[#C9A45C] transition resize-none disabled:opacity-60"
                   />
                 </div>
 
                 {/* SUCCESS */}
                 {success && (
-                  <div className="flex items-start gap-3 bg-green-50 text-green-700 p-4 rounded-xl text-sm">
+                  <div
+                    role="status"
+                    className="flex items-start gap-3 bg-green-50 border border-green-200 text-green-700 p-4 rounded-xl text-sm"
+                  >
                     <CheckCircle size={20} className="shrink-0" />
                     {success}
                   </div>
@@ -281,7 +311,10 @@ export default function Contact() {
 
                 {/* ERROR */}
                 {error && (
-                  <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm">
+                  <div
+                    role="alert"
+                    className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-xl text-sm"
+                  >
                     {error}
                   </div>
                 )}
@@ -290,12 +323,23 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-[#071F38] hover:bg-[#0A3D6F] disabled:opacity-60 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 transition"
+                  className="w-full bg-[#071F38] hover:bg-[#0A3D6F] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl flex items-center justify-center gap-3 transition"
                 >
-                  {loading ? "Sending..." : "Send Message"}
-                  {!loading && <Send size={18} />}
+                  {loading ? (
+                    <>
+                      <LoaderCircle
+                        size={19}
+                        className="animate-spin"
+                      />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      Send Message
+                      <Send size={18} />
+                    </>
+                  )}
                 </button>
-
               </form>
             </div>
           </div>
@@ -305,7 +349,6 @@ export default function Contact() {
       {/* BOTTOM CTA */}
       <section className="bg-[#071F38] py-16 px-6 text-center">
         <div className="max-w-3xl mx-auto">
-
           <Target className="text-[#C9A45C] mx-auto mb-5" size={38} />
 
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-5">
@@ -325,12 +368,11 @@ export default function Contact() {
             rel="noreferrer"
             className="inline-flex items-center gap-3 bg-[#C9A45C] hover:bg-[#B58B54] text-[#071F38] font-bold px-8 py-4 rounded-lg transition"
           >
-            Let's Talk <MessageCircle size={19} />
+            Let's Talk
+            <MessageCircle size={19} />
           </a>
-
         </div>
       </section>
-
     </div>
   );
 }

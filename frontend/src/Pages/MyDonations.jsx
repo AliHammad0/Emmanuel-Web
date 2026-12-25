@@ -1,372 +1,796 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Heart,
-  RefreshCw,
-  Clock,
+  ArrowRight,
   CheckCircle,
-  XCircle,
+  LoaderCircle,
   AlertCircle,
-  CalendarDays,
+  Copy,
+  Building2,
+  MessageCircle,
+  ShieldCheck,
+  ClipboardCheck,
   Hash,
-  Wallet,
+  ArrowLeft,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8080";
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://emmanuel-web-backend.vercel.app"
+).replace(/\/$/, "");
 
-const formatAmount = (amount, currency) => {
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: currency || "NGN",
-    maximumFractionDigits: 2,
-  }).format(amount || 0);
+const BANK_DETAILS = {
+  bankName: "FCMB",
+  accountNumber: "1039275460",
+  accountName: "Emmanuel Chidebere Joseph",
 };
 
-const formatDate = (date) => {
-  if (!date) return "N/A";
+const WHATSAPP_NUMBER = "2348162591575";
 
-  return new Date(date).toLocaleDateString("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+const donationAmounts = [1000, 2500, 5000, 10000];
+
+const INITIAL_FORM = {
+  fullName: "",
+  email: "",
+  phone: "",
+  amount: "5000",
+  purpose: "Mission Support",
+  prayerRequest: "",
 };
 
-const statusStyles = {
-  Confirmed: "bg-green-50 text-green-700 border-green-200",
-  Pending: "bg-amber-50 text-amber-700 border-amber-200",
-  Rejected: "bg-red-50 text-red-700 border-red-200",
-};
+export default function Donation() {
+  const navigate = useNavigate();
 
-const StatusIcon = ({ status }) => {
-  if (status === "Confirmed") {
-    return <CheckCircle size={15} />;
-  }
-
-  if (status === "Rejected") {
-    return <XCircle size={15} />;
-  }
-
-  return <Clock size={15} />;
-};
-
-export default function MyDonations() {
-  const [donations, setDonations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [donationResult, setDonationResult] = useState(null);
+  const [copied, setCopied] = useState(false);
 
-  const fetchDonations = async (isRefresh = false) => {
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setError("");
+  };
+
+  const selectAmount = (amount) => {
+    setFormData((prev) => ({
+      ...prev,
+      amount: String(amount),
+    }));
+
+    setError("");
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (loading) return;
+
+    setError("");
+
+    const token =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
+
+    const amount = Number(formData.amount);
+
+    if (!token) {
+      setError("Please login first before submitting a donation.");
+      return;
+    }
+
+    if (formData.fullName.trim().length < 2) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (!formData.email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+
+    if (!formData.phone.trim()) {
+      setError("Please enter your phone number.");
+      return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError("Please enter a valid donation amount.");
+      return;
+    }
+
     try {
-      if (isRefresh) {
-        setRefreshing(true);
+      setLoading(true);
+
+      const submittedDetails = {
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim().toLowerCase(),
+        phone: formData.phone.trim(),
+        amount,
+        purpose: formData.purpose,
+        prayerRequest: formData.prayerRequest.trim(),
+      };
+
+      const response = await fetch(`${API_URL}/api/donations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...submittedDetails,
+          currency: "NGN",
+          paymentMethod: "Bank Transfer",
+        }),
+      });
+
+      const contentType =
+        response.headers.get("content-type") || "";
+
+      let data = {};
+
+      if (contentType.includes("application/json")) {
+        data = await response.json();
       } else {
-        setLoading(true);
-      }
-
-      setError("");
-
-      const token = localStorage.getItem("auth_token");
-
-      if (!token) {
-        throw new Error("Please login to view your donations.");
-      }
-
-      const response = await fetch(
-        `${API_URL}/api/donations/my`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
         throw new Error(
-          data.message || "Unable to load donations."
+          "Server returned an invalid response. Please check your backend."
         );
       }
 
-      setDonations(data.donations || []);
+      if (response.status === 401) {
+        throw new Error(
+          data.message ||
+            "Your login session is invalid or expired. Please login again."
+        );
+      }
+
+      if (response.status === 403) {
+        throw new Error(
+          data.message ||
+            "You do not have permission to submit a donation."
+        );
+      }
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Unable to submit donation. Please try again."
+        );
+      }
+
+      const donation = data.donation;
+
+      if (!donation) {
+        throw new Error(
+          "Donation was submitted, but the server did not return donation details."
+        );
+      }
+
+      setDonationResult({
+        ...submittedDetails,
+        ...donation,
+        fullName:
+          donation.fullName ||
+          donation.donorName ||
+          submittedDetails.fullName,
+        email: donation.email || submittedDetails.email,
+        phone: donation.phone || submittedDetails.phone,
+        amount: donation.amount ?? submittedDetails.amount,
+        purpose: donation.purpose || submittedDetails.purpose,
+        trackingId: donation.trackingId || "",
+        bankDetails: data.bankDetails || BANK_DETAILS,
+      });
+
+      setFormData({ ...INITIAL_FORM });
+
+      setTimeout(() => {
+        document.getElementById("donation-card")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 150);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      console.error("DONATION SUBMISSION ERROR:", err);
+
+      if (err instanceof TypeError) {
+        setError(
+          "Cannot connect to the server. Please check your internet connection."
+        );
+      } else {
+        setError(
+          err.message || "Something went wrong. Please try again."
+        );
+      }
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
-  useEffect(() => {
-    fetchDonations();
-  }, []);
+  const copyAccountNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        donationResult?.bankDetails?.accountNumber ||
+          BANK_DETAILS.accountNumber
+      );
 
-  const confirmedCount = donations.filter(
-    (item) => item.status === "Confirmed"
-  ).length;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError(
+        "Unable to copy account number. Please copy it manually."
+      );
+    }
+  };
 
-  const pendingCount = donations.filter(
-    (item) => item.status === "Pending"
-  ).length;
+  const sendPaymentProof = () => {
+    if (!donationResult) return;
 
-  const rejectedCount = donations.filter(
-    (item) => item.status === "Rejected"
-  ).length;
+    const message = [
+      "Hello ETechCore Solution,",
+      "",
+      "I have made a donation through your website.",
+      "",
+      `Name: ${donationResult.fullName || ""}`,
+      `Email: ${donationResult.email || ""}`,
+      `Phone: ${donationResult.phone || ""}`,
+      `Amount: NGN ${Number(donationResult.amount).toLocaleString("en-NG")}`,
+      `Purpose: ${donationResult.purpose || ""}`,
+      `Donation ID: ${donationResult.trackingId || ""}`,
+      "",
+      "I am sharing my payment receipt for verification.",
+    ].join("\n");
 
-  const filteredDonations =
-    filter === "All"
-      ? donations
-      : donations.filter((item) => item.status === filter);
+    const whatsappURL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+      message
+    )}`;
+
+    window.open(whatsappURL, "_blank", "noopener,noreferrer");
+  };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
+    <div
+      className="min-h-screen bg-[#F7F8FA] text-[#071F38]"
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+    >
+      <style>{`
+        .donation-input {
+          width: 100%;
+          border: 1px solid #e5e7eb;
+          border-radius: 10px;
+          padding: 14px 15px;
+          outline: none;
+          color: #071F38;
+          background: white;
+          transition: border .2s, box-shadow .2s;
+        }
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div>
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-[#0A3D6F] flex items-center justify-center">
-                <Heart className="text-[#C9A45C]" size={25} />
-              </div>
+        .donation-input:focus {
+          border-color: #C9A45C;
+          box-shadow: 0 0 0 3px rgba(201,164,92,.15);
+        }
 
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#071F38]">
-                  My Donations
-                </h1>
+        .amount-card {
+          transition: all .25s ease;
+        }
 
-                <p className="text-gray-500 text-sm mt-1">
-                  View and track all your donations
-                </p>
-              </div>
-            </div>
+        .amount-card:hover,
+        .amount-card.selected {
+          border-color: #C9A45C;
+          background: rgba(201,164,92,.14);
+          transform: translateY(-3px);
+        }
+
+        .donation-button {
+          transition: all .25s ease;
+        }
+
+        .donation-button:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 25px rgba(201,164,92,.25);
+        }
+
+        .bank-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          padding: 17px 0;
+          border-bottom: 1px solid #e5e7eb;
+        }
+
+        .bank-row:last-child {
+          border-bottom: none;
+        }
+      `}</style>
+
+      {/* HEADER */}
+      <section className="relative overflow-hidden bg-[#071F38] px-5 py-16 md:py-20">
+        <div className="absolute -left-20 -top-28 h-72 w-72 rounded-full bg-[#C9A45C]/10 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-[#C9A45C]/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-4xl text-center">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#C9A45C]">
+            <Heart size={32} className="text-[#071F38]" />
           </div>
 
-          <button
-            onClick={() => fetchDonations(true)}
-            disabled={refreshing}
-            className="flex items-center justify-center gap-2 bg-[#0A3D6F] hover:bg-[#071F38] text-white px-5 py-3 rounded-xl font-semibold transition disabled:opacity-60"
-          >
-            <RefreshCw
-              size={17}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            Refresh
-          </button>
-        </div>
+          <p className="mb-4 text-sm font-bold uppercase tracking-[3px] text-[#C9A45C]">
+            ETechCore Solution
+          </p>
 
-        {/* Error */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6 flex items-center gap-3">
-            <AlertCircle size={20} />
-            <p className="text-sm">{error}</p>
-          </div>
-        )}
+          <h1 className="mb-5 text-3xl font-bold text-white md:text-5xl">
+            Support Our Mission
+          </h1>
 
-        {/* Statistics */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
-                Total Donations
-              </span>
-              <Heart className="text-[#0A3D6F]" size={21} />
-            </div>
-            <h2 className="text-3xl font-bold text-[#071F38] mt-3">
-              {donations.length}
-            </h2>
-          </div>
-
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
-                Confirmed
-              </span>
-              <CheckCircle className="text-green-600" size={21} />
-            </div>
-            <h2 className="text-3xl font-bold text-green-700 mt-3">
-              {confirmedCount}
-            </h2>
-          </div>
-
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
-                Pending
-              </span>
-              <Clock className="text-amber-500" size={21} />
-            </div>
-            <h2 className="text-3xl font-bold text-amber-600 mt-3">
-              {pendingCount}
-            </h2>
-          </div>
-
-          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">
-                Rejected
-              </span>
-              <XCircle className="text-red-500" size={21} />
-            </div>
-            <h2 className="text-3xl font-bold text-red-600 mt-3">
-              {rejectedCount}
-            </h2>
-          </div>
-        </div>
-
-        {/* Donation List */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-
-          <div className="p-5 sm:p-6 border-b border-gray-100">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-[#071F38]">
-                  Donation History
-                </h2>
-
-                <p className="text-sm text-gray-500 mt-1">
-                  {donations.length} donation(s) found
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {["All", "Pending", "Confirmed", "Rejected"].map(
-                  (status) => (
-                    <button
-                      key={status}
-                      onClick={() => setFilter(status)}
-                      className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
-                        filter === status
-                          ? "bg-[#0A3D6F] text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                      }`}
-                    >
-                      {status}
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Loading */}
-          {loading ? (
-            <div className="py-20 text-center">
-              <RefreshCw
-                size={32}
-                className="animate-spin text-[#0A3D6F] mx-auto"
-              />
-              <p className="text-gray-500 mt-4">
-                Loading your donations...
-              </p>
-            </div>
-          ) : filteredDonations.length === 0 ? (
-            <div className="py-20 px-5 text-center">
-              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto">
-                <Heart size={30} className="text-[#0A3D6F]" />
-              </div>
-
-              <h3 className="text-xl font-bold text-[#071F38] mt-5">
-                {donations.length === 0
-                  ? "No Donations Yet"
-                  : "No Donations Found"}
-              </h3>
-
-              <p className="text-gray-500 text-sm mt-2 max-w-sm mx-auto">
-                {donations.length === 0
-                  ? "Your donation history will appear here after you make your first donation."
-                  : "There are no donations with this status."}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {filteredDonations.map((donation) => (
-                <div
-                  key={donation._id}
-                  className="p-5 sm:p-6 hover:bg-gray-50/70 transition"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-
-                    {/* Donation Details */}
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 shrink-0 rounded-xl bg-[#EFF5FA] flex items-center justify-center">
-                        <Heart
-                          size={22}
-                          className="text-[#0A3D6F]"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-[#071F38] text-base">
-                          {donation.purpose || "Donation"}
-                        </h3>
-
-                        <div className="flex items-center gap-2 mt-2 text-gray-500 text-xs">
-                          <Hash size={13} />
-                          <span className="break-all">
-                            {donation.trackingId || "Tracking ID unavailable"}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <CalendarDays size={14} />
-                            {formatDate(donation.createdAt)}
-                          </span>
-
-                          <span className="flex items-center gap-1">
-                            <Wallet size={14} />
-                            {donation.paymentMethod || "Bank Transfer"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Amount & Status */}
-                    <div className="flex items-center justify-between lg:justify-end gap-5 lg:min-w-[230px]">
-                      <div>
-                        <p className="text-xs text-gray-500 mb-1">
-                          Donation Amount
-                        </p>
-
-                        <p className="text-xl font-bold text-[#071F38]">
-                          {formatAmount(
-                            donation.amount,
-                            donation.currency
-                          )}
-                        </p>
-                      </div>
-
-                      <div
-                        className={`flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-bold ${
-                          statusStyles[donation.status] ||
-                          "bg-gray-50 text-gray-600 border-gray-200"
-                        }`}
-                      >
-                        <StatusIcon status={donation.status} />
-                        {donation.status}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Footer Note */}
-        <div className="mt-6 bg-blue-50 border border-blue-100 rounded-xl p-4">
-          <p className="text-sm text-[#0A3D6F]">
-            <strong>Note:</strong> Your donation status will update after
-            the administration verifies your bank transfer.
+          <p className="mx-auto max-w-2xl leading-8 text-gray-300">
+            Your generosity can help support meaningful initiatives
+            and make a positive difference. Thank you for your kindness.
           </p>
         </div>
+      </section>
 
-      </div>
+      {/* DONATION SECTION */}
+      <section id="donate" className="px-5 py-14 md:py-20">
+        <div className="mx-auto max-w-3xl">
+          <div
+            id="donation-card"
+            className="rounded-3xl border border-gray-100 bg-white p-6 shadow-xl sm:p-9 md:p-12"
+          >
+            {!donationResult ? (
+              <>
+                <div className="mb-9">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#B58B54]">
+                    Make A Contribution
+                  </p>
+
+                  <h2 className="text-2xl font-bold text-[#071F38] md:text-3xl">
+                    Donation Details
+                  </h2>
+
+                  <p className="mt-3 text-sm leading-6 text-gray-500">
+                    Please complete the information below to continue
+                    with your bank transfer donation.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmit}>
+                  {/* PERSONAL INFORMATION */}
+                  <div className="grid gap-5 md:grid-cols-2">
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold">
+                        Full Name *
+                      </label>
+
+                      <input
+                        type="text"
+                        name="fullName"
+                        value={formData.fullName}
+                        onChange={handleChange}
+                        placeholder="Enter your full name"
+                        className="donation-input"
+                        minLength={2}
+                        maxLength={100}
+                        autoComplete="name"
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold">
+                        Email Address *
+                      </label>
+
+                      <input
+                        type="email"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        placeholder="example@email.com"
+                        className="donation-input"
+                        autoComplete="email"
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold">
+                        Phone Number / WhatsApp *
+                      </label>
+
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={formData.phone}
+                        onChange={handleChange}
+                        placeholder="+234..."
+                        className="donation-input"
+                        autoComplete="tel"
+                        required
+                        disabled={loading}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm font-semibold">
+                        Currency
+                      </label>
+
+                      <input
+                        type="text"
+                        value="NGN - Nigerian Naira"
+                        readOnly
+                        className="donation-input bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  {/* PURPOSE */}
+                  <div className="mt-7">
+                    <label className="mb-2 block text-sm font-semibold">
+                      Donation Purpose *
+                    </label>
+
+                    <select
+                      name="purpose"
+                      value={formData.purpose}
+                      onChange={handleChange}
+                      className="donation-input"
+                      required
+                      disabled={loading}
+                    >
+                      <option value="Tithe">Tithe</option>
+                      <option value="Offering">Offering</option>
+                      <option value="Mission Support">Mission Support</option>
+                      <option value="Seed">Seed</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  {/* AMOUNT */}
+                  <div className="mt-8">
+                    <label className="mb-4 block text-sm font-semibold">
+                      Select Donation Amount *
+                    </label>
+
+                    <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {donationAmounts.map((amount) => (
+                        <button
+                          key={amount}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => selectAmount(amount)}
+                          className={`amount-card rounded-xl border px-2 py-4 font-bold ${
+                            Number(formData.amount) === amount
+                              ? "selected"
+                              : "border-gray-200"
+                          }`}
+                        >
+                          ₦{amount.toLocaleString("en-NG")}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="mb-2 block text-sm font-semibold">
+                      Or Enter Custom Amount
+                    </label>
+
+                    <input
+                      type="number"
+                      name="amount"
+                      value={formData.amount}
+                      onChange={handleChange}
+                      placeholder="Enter amount in NGN"
+                      className="donation-input"
+                      min="1"
+                      step="any"
+                      required
+                      disabled={loading}
+                    />
+                  </div>
+
+                  {/* PRAYER REQUEST */}
+                  <div className="mt-7">
+                    <label className="mb-2 block text-sm font-semibold">
+                      Prayer Request{" "}
+                      <span className="font-normal text-gray-400">
+                        (Optional)
+                      </span>
+                    </label>
+
+                    <textarea
+                      name="prayerRequest"
+                      value={formData.prayerRequest}
+                      onChange={handleChange}
+                      placeholder="Share your prayer request..."
+                      rows={4}
+                      maxLength={1000}
+                      className="donation-input resize-y"
+                      disabled={loading}
+                    />
+                  </div>
+
+                  {/* ERROR */}
+                  {error && (
+                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+                      <AlertCircle size={21} className="mt-0.5 shrink-0" />
+                      <p className="text-sm">{error}</p>
+                    </div>
+                  )}
+
+                  {/* SUBMIT */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="donation-button mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-[#C9A45C] px-8 py-4 font-bold text-[#071F38] hover:bg-[#B58B54] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <>
+                        <LoaderCircle size={21} className="animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        Submit Donation
+                        <ArrowRight size={20} />
+                      </>
+                    )}
+                  </button>
+
+                  <div className="mt-6 flex items-start gap-3 rounded-xl bg-gray-50 p-4">
+                    <ShieldCheck
+                      size={22}
+                      className="shrink-0 text-[#B58B54]"
+                    />
+
+                    <p className="text-xs leading-6 text-gray-500">
+                      Your donation request will be saved as Pending.
+                      Payment is not considered received or verified
+                      until the bank transfer has been checked.
+                    </p>
+                  </div>
+                </form>
+              </>
+            ) : (
+              <>
+                {/* SUCCESS SECTION */}
+                <div className="mb-8 text-center">
+                  <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+                    <CheckCircle size={34} className="text-green-600" />
+                  </div>
+
+                  <h2 className="text-2xl font-bold text-[#071F38] md:text-3xl">
+                    Donation Request Submitted!
+                  </h2>
+
+                  <p className="mt-3 leading-7 text-gray-500">
+                    Thank you for your generosity. Use the bank
+                    details below to complete your transfer.
+                  </p>
+                </div>
+
+                {/* TRACKING ID */}
+                <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-[#0A3D6F]">
+                    <Hash size={18} />
+                    <p className="text-sm font-bold">
+                      Your Donation Tracking ID
+                    </p>
+                  </div>
+
+                  <p className="break-all text-lg font-bold">
+                    {donationResult.trackingId || "Not available"}
+                  </p>
+
+                  <p className="mt-2 text-xs text-gray-500">
+                    Keep this ID for your donation records.
+                  </p>
+                </div>
+
+                {/* STATUS */}
+                <div className="mb-7 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <div>
+                    <p className="text-sm font-bold text-[#071F38]">
+                      Donation Status
+                    </p>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      Awaiting payment verification
+                    </p>
+                  </div>
+
+                  <span className="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
+                    {donationResult.status || "Pending"}
+                  </span>
+                </div>
+
+                {/* ACCOUNT DETAILS */}
+                <div className="overflow-hidden rounded-2xl border border-gray-200">
+                  <div className="flex items-center gap-3 bg-[#071F38] p-5 text-white">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A45C]">
+                      <Building2 size={24} className="text-[#071F38]" />
+                    </div>
+
+                    <div>
+                      <h3 className="text-lg font-bold">
+                        Bank Transfer Details
+                      </h3>
+
+                      <p className="text-xs text-gray-300">
+                        FCMB Bank Account
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-5 sm:p-7">
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Bank Name
+                      </span>
+                      <strong>
+                        {donationResult.bankDetails?.bankName ||
+                          BANK_DETAILS.bankName}
+                      </strong>
+                    </div>
+
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Account Name
+                      </span>
+                      <strong className="text-right">
+                        {donationResult.bankDetails?.accountName ||
+                          BANK_DETAILS.accountName}
+                      </strong>
+                    </div>
+
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Account Number
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <strong className="text-lg tracking-wider">
+                          {donationResult.bankDetails?.accountNumber ||
+                            BANK_DETAILS.accountNumber}
+                        </strong>
+
+                        <button
+                          type="button"
+                          onClick={copyAccountNumber}
+                          className="rounded-lg bg-[#C9A45C]/15 p-2 transition hover:bg-[#C9A45C]/30"
+                          title="Copy account number"
+                        >
+                          {copied ? (
+                            <ClipboardCheck size={19} />
+                          ) : (
+                            <Copy size={19} />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Donation Amount
+                      </span>
+
+                      <strong className="text-lg">
+                        ₦{Number(donationResult.amount).toLocaleString("en-NG")}
+                      </strong>
+                    </div>
+
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Purpose
+                      </span>
+                      <strong>{donationResult.purpose}</strong>
+                    </div>
+
+                    <div className="bank-row">
+                      <span className="text-sm text-gray-500">
+                        Donation ID
+                      </span>
+
+                      <span className="break-all text-right text-xs text-gray-600">
+                        {donationResult.trackingId}
+                      </span>
+                    </div>
+
+                    {copied && (
+                      <p className="mt-3 text-sm font-semibold text-green-600">
+                        Account number copied successfully!
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* WHATSAPP */}
+                <div className="mt-7 rounded-2xl bg-[#F7F8FA] p-5 sm:p-7">
+                  <h3 className="mb-3 text-lg font-bold">
+                    Send Your Payment Proof
+                  </h3>
+
+                  <p className="mb-5 text-sm leading-7 text-gray-600">
+                    After completing your bank transfer, open WhatsApp
+                    using the button below. Your donation details will
+                    be included in the message. Attach your payment
+                    receipt manually before sending.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={sendPaymentProof}
+                    className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#25D366] px-6 py-4 font-bold text-white transition hover:bg-[#1EBE5D]"
+                  >
+                    <MessageCircle size={22} />
+                    Send Payment Proof on WhatsApp
+                  </button>
+                </div>
+
+                {/* MY DONATIONS */}
+                <button
+                  type="button"
+                  onClick={() => navigate("/my-donations")}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A3D6F] px-6 py-4 font-bold text-white transition hover:bg-[#071F38]"
+                >
+                  <Heart size={19} />
+                  View My Donations
+                </button>
+
+                {/* NEW DONATION */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDonationResult(null);
+                    setError("");
+                    setCopied(false);
+                    setFormData({ ...INITIAL_FORM });
+
+                    window.scrollTo({
+                      top: document.getElementById("donate")?.offsetTop || 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-6 py-3 font-semibold text-[#071F38] transition hover:bg-gray-50"
+                >
+                  <ArrowLeft size={18} />
+                  Make Another Donation
+                </button>
+
+                <p className="mt-6 text-center text-xs leading-6 text-gray-400">
+                  Your donation remains Pending until the bank
+                  transfer has been verified by the team.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="bg-[#071F38] px-5 py-8 text-center">
+        <div className="mb-3 flex items-center justify-center gap-2 text-[#C9A45C]">
+          <Heart size={19} />
+          <span className="font-bold tracking-wide">
+            ETechCore Solution
+          </span>
+        </div>
+
+        <p className="text-xs text-gray-400">
+          Building with Faith. Growing with Purpose.
+        </p>
+
+        <p className="mt-3 text-xs text-gray-500">
+          © {new Date().getFullYear()} ETechCore Solution. All rights reserved.
+        </p>
+      </footer>
     </div>
   );
 }
