@@ -5,27 +5,27 @@ import image from "../assets/emmual aboutus.jpeg";
 export default function About() {
   return (
     <section
-      className="max-w-7xl mx-auto px-6 py-24"
+      className="max-w-7xl mx-auto px-6 py-16 md:py-24"
       style={{ fontFamily: "Arial, sans-serif" }}
     >
       <span className="text-[#C9A45C] font-bold tracking-widest text-sm">
         ABOUT THE FOUNDER
       </span>
 
-      <div className="grid md:grid-cols-2 gap-14 items-center mt-8">
+      <div className="grid md:grid-cols-2 gap-10 md:gap-14 items-center mt-8">
 
         {/* Founder Image */}
-        <div className="w-full h-[350px] sm:h-[450px] md:h-[520px] overflow-hidden rounded-3xl shadow-lg">
+        <div className="w-full max-w-[420px] mx-auto overflow-hidden rounded-3xl shadow-lg bg-gray-50">
           <img
             src={image}
             alt="Emmanuel Eberechukwu J."
-            className="w-full h-full object-cover object-center"
+            className="block w-full h-auto object-contain"
           />
         </div>
 
         {/* Founder Information */}
         <div>
-          <h1 className="text-4xl font-bold text-[#0A3D6F]">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#0A3D6F]">
             Meet Emmanuel Eberechukwu J.
           </h1>
 
@@ -53,7 +53,7 @@ export default function About() {
 
           <Link
             to="/contact"
-            className="inline-block mt-8 bg-[#0A3D6F] text-white px-7 py-4 rounded-lg font-semibold hover:bg-[#C9A45C] transition"
+            className="inline-block mt-8 bg-[#0A3D6F] text-white px-7 py-4 rounded-lg font-semibold hover:bg-[#1F6FE5] transition duration-300"
           >
             Connect With Me
           </Link>
