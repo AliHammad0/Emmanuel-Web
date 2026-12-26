@@ -1,6 +1,6 @@
 
 import { Link } from "react-router-dom";
-import image from "../assets/emmanual logo.jpeg";
+import image from "../assets/emmual aboutus.jpeg";
 
 export default function About() {
   return (
