@@ -1,6 +1,5 @@
 
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema(
   {
@@ -63,7 +62,6 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
-    // Forgot Password Fields
     resetPasswordToken: {
       type: String,
       default: undefined,
@@ -81,19 +79,11 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Password Hashing
-userSchema.pre("save", async function () {
-  if (!this.isModified("password") || !this.password) return;
-
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-});
-
 // Password Comparison
 userSchema.methods.comparePassword = async function (enteredPassword) {
   if (!this.password) return false;
 
-  return bcrypt.compare(enteredPassword, this.password);
+  return enteredPassword === this.password;
 };
 
 const User = mongoose.model("User", userSchema);
