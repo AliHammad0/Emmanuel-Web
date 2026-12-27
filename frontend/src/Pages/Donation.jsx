@@ -43,11 +43,6 @@ const INITIAL_FORM = {
 export default function Donation() {
   const navigate = useNavigate();
 
-  const isLoggedIn = Boolean(
-    localStorage.getItem("auth_token") ||
-      localStorage.getItem("token")
-  );
-
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +69,6 @@ export default function Donation() {
     setError("");
   };
 
-  // Submit Donation Without Login
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -82,7 +76,16 @@ export default function Donation() {
 
     setError("");
 
+    const token =
+      localStorage.getItem("auth_token") ||
+      localStorage.getItem("token");
+
     const amount = Number(formData.amount);
+
+    if (!token) {
+      setError("Please login first before submitting a donation.");
+      return;
+    }
 
     if (formData.fullName.trim().length < 2) {
       setError("Please enter your full name.");
@@ -120,6 +123,7 @@ export default function Donation() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...submittedDetails,
@@ -141,10 +145,17 @@ export default function Donation() {
         );
       }
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         throw new Error(
           data.message ||
-            "The donation API is still requiring authentication. Please check the backend donation route."
+            "Your login session is invalid or expired. Please login again."
+        );
+      }
+
+      if (response.status === 403) {
+        throw new Error(
+          data.message ||
+            "You do not have permission to submit a donation."
         );
       }
 
@@ -723,17 +734,15 @@ export default function Donation() {
                   </button>
                 </div>
 
-                {/* MY DONATIONS - ONLY FOR LOGGED-IN USERS */}
-                {isLoggedIn && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/my-donations")}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A3D6F] px-6 py-4 font-bold text-white transition hover:bg-[#071F38]"
-                  >
-                    <Heart size={19} />
-                    View My Donations
-                  </button>
-                )}
+                {/* MY DONATIONS */}
+                <button
+                  type="button"
+                  onClick={() => navigate("/my-donations")}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0A3D6F] px-6 py-4 font-bold text-white transition hover:bg-[#071F38]"
+                >
+                  <Heart size={19} />
+                  View My Donations
+                </button>
 
                 {/* NEW DONATION */}
                 <button
