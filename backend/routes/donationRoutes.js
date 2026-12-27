@@ -16,7 +16,7 @@ import userAuth from "../middleware/userAuth.js";
 const donationRoutes = express.Router();
 
 // Logged-in user donation routes
-donationRoutes.post("/", createDonation);
+donationRoutes.post("/", userAuth, createDonation);
 donationRoutes.get("/my", userAuth, getMyDonations);
 
 // Public tracking route
