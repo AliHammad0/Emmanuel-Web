@@ -10,6 +10,8 @@ import {
   Heart,
   HandHeart,
   ClipboardList,
+  HelpCircle,
+  Workflow,
 } from "lucide-react";
 
 import logo from "../assets/emmaanual.jpeg";
@@ -19,6 +21,8 @@ const links = [
   ["About Me", "/about"],
   ["What I Do", "/what-i-do"],
   ["Services", "/services"],
+  ["Our Process", "/our-process"],
+  ["FAQ", "/faq"],
   ["Blog", "/blog"],
   ["Contact", "/contact"],
   ["Donation", "/donation"],
@@ -38,8 +42,8 @@ export default function Navbar() {
     try {
       const savedUser = JSON.parse(
         localStorage.getItem("auth_user") ||
-        localStorage.getItem("user") ||
-        "null"
+          localStorage.getItem("user") ||
+          "null"
       );
 
       if (token && savedUser) {
@@ -145,7 +149,6 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
-              {/* My Donations - Logged in users only */}
               <Link
                 to="/my-donations"
                 className="flex items-center gap-2 rounded-lg border border-[#C9A45C] bg-[#F8F3E9] px-3 py-2.5 text-sm font-semibold text-[#0A3D6F] transition hover:bg-[#C9A45C]"
@@ -217,7 +220,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation */}
       {open && (
-        <div className="space-y-5 border-t border-gray-100 bg-white px-6 py-5 shadow-lg lg:hidden">
+        <div className="max-h-[80vh] space-y-5 overflow-y-auto border-t border-gray-100 bg-white px-6 py-5 shadow-lg lg:hidden">
 
           {/* Website Links */}
           {links.map(([name, path]) =>
@@ -244,13 +247,15 @@ export default function Navbar() {
                 to={path}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `block font-semibold transition-colors ${
+                  `flex items-center gap-2 font-semibold transition-colors ${
                     isActive
                       ? "text-[#C9A45C]"
                       : "text-[#0A3D6F] hover:text-[#C9A45C]"
                   }`
                 }
               >
+                {path === "/faq" && <HelpCircle size={17} />}
+                {path === "/our-process" && <Workflow size={17} />}
                 {name}
               </NavLink>
             )
@@ -260,7 +265,6 @@ export default function Navbar() {
           <div className="flex flex-col gap-3 border-t border-gray-100 pt-5">
             {user ? (
               <>
-                {/* My Donations */}
                 <Link
                   to="/my-donations"
                   onClick={() => setOpen(false)}
