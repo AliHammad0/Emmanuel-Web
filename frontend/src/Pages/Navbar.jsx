@@ -1,6 +1,6 @@
 
-import { useState, useEffect } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Menu,
   X,
@@ -29,46 +29,49 @@ const links = [
 ];
 
 export default function Navbar() {
-  const [open, setOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
+  const location = useLocation();
   const navigate = useNavigate();
 
-  const checkUser = () => {
-    const token =
-      localStorage.getItem("auth_token") ||
-      localStorage.getItem("token");
-
-    try {
-      const savedUser = JSON.parse(
+  useEffect(() => {
+    const loadUser = () => {
+      const savedUser =
         localStorage.getItem("auth_user") ||
-          localStorage.getItem("user") ||
-          "null"
-      );
+        localStorage.getItem("user");
+
+      const token =
+        localStorage.getItem("auth_token") ||
+        localStorage.getItem("token");
 
       if (token && savedUser) {
-        setUser(savedUser);
+        try {
+          setUser(JSON.parse(savedUser));
+        } catch {
+          setUser(null);
+        }
       } else {
         setUser(null);
       }
-    } catch {
-      setUser(null);
-    }
-  };
+    };
 
-  useEffect(() => {
-    checkUser();
+    loadUser();
 
-    const handleAuthChange = () => checkUser();
-
-    window.addEventListener("storage", handleAuthChange);
-    window.addEventListener("auth-change", handleAuthChange);
+    window.addEventListener("storage", loadUser);
+    window.addEventListener("auth-change", loadUser);
 
     return () => {
-      window.removeEventListener("storage", handleAuthChange);
-      window.removeEventListener("auth-change", handleAuthChange);
+      window.removeEventListener("storage", loadUser);
+      window.removeEventListener("auth-change", loadUser);
     };
-  }, []);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setProfileOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = () => {
     localStorage.removeItem("auth_token");
@@ -77,128 +80,115 @@ export default function Navbar() {
     localStorage.removeItem("user");
 
     setUser(null);
-    setOpen(false);
+    setProfileOpen(false);
+    setMobileOpen(false);
 
     window.dispatchEvent(new Event("auth-change"));
-
-    navigate("/login", { replace: true });
+    navigate("/login");
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `text-sm font-semibold transition-colors duration-200 ${
-      isActive
-        ? "text-[#C9A45C]"
-        : "text-[#0A3D6F] hover:text-[#C9A45C]"
+  const isActive = (path) => {
+    if (path === "/") return location.pathname === "/";
+    return location.pathname.startsWith(path);
+  };
+
+  const navLinkClass = (path) =>
+    `whitespace-nowrap text-sm font-semibold transition-colors duration-200 ${
+      isActive(path)
+        ? "text-[#1F6FE5]"
+        : "text-[#0A3D6F] hover:text-[#1F6FE5]"
     }`;
 
   return (
-    <header
-      className="sticky top-0 z-50 bg-white shadow-md"
-      style={{ fontFamily: "Arial, sans-serif" }}
-    >
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+    <nav className="sticky top-0 z-50 w-full border-b border-gray-100 bg-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
 
         {/* Logo */}
-        <Link
-          to="/"
-          onClick={() => setOpen(false)}
-          className="flex shrink-0 items-center"
-        >
+        <Link to="/" className="flex shrink-0 items-center gap-2">
           <img
             src={logo}
-            alt="ETechCore Solution Logo"
-            className="h-14 w-auto max-w-[190px] object-contain md:h-16"
+            alt="ETechCore Solution"
+            className="h-12 w-12 rounded-full object-cover"
           />
+
+          <div className="leading-tight">
+            <h2 className="text-lg font-extrabold text-[#0A3D6F]">
+              ETechCore
+            </h2>
+            <p className="text-[10px] font-semibold tracking-wider text-[#1F6FE5]">
+              SOLUTION
+            </p>
+          </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden items-center gap-5 lg:flex xl:gap-6">
-          {links.map(([name, path]) =>
-            path === "/donation" ? (
-              <NavLink
-                key={path}
-                to={path}
-                className={({ isActive }) =>
-                  `group relative flex items-center gap-2 overflow-hidden rounded-full border-2 border-[#C9A45C] px-4 py-2.5 text-sm font-extrabold shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
-                    isActive
-                      ? "bg-[#0A3D6F] text-white"
-                      : "bg-[#C9A45C] text-[#071F38] hover:bg-[#0A3D6F] hover:text-white"
-                  }`
-                }
-              >
-                <Heart
-                  size={17}
-                  className="fill-current transition-transform duration-300 group-hover:scale-125"
-                />
-                <span>Donate Now</span>
-                <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-700 group-hover:translate-x-full" />
-              </NavLink>
-            ) : (
-              <NavLink
-                key={path}
-                to={path}
-                className={navLinkClass}
-              >
-                {name}
-              </NavLink>
-            )
-          )}
+        <div className="hidden items-center gap-5 xl:flex">
+          {links.map(([label, path]) => (
+            <Link
+              key={path}
+              to={path}
+              className={navLinkClass(path)}
+            >
+              {label}
+            </Link>
+          ))}
         </div>
 
-        {/* Desktop Authentication */}
-        <div className="hidden items-center gap-3 lg:flex">
+        {/* Desktop Auth */}
+        <div className="hidden items-center gap-3 xl:flex">
           {user ? (
-            <>
-              <Link
-                to="/my-donations"
-                className="flex items-center gap-2 rounded-lg border border-[#C9A45C] bg-[#F8F3E9] px-3 py-2.5 text-sm font-semibold text-[#0A3D6F] transition hover:bg-[#C9A45C]"
-              >
-                <ClipboardList size={18} />
-                My Donations
-              </Link>
-
-              <Link
-                to="/profile"
-                className="flex items-center gap-2 rounded-lg border border-[#0A3D6F] px-3 py-2.5 text-sm font-semibold text-[#0A3D6F] transition hover:bg-[#0A3D6F] hover:text-white"
-              >
-                {user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt="Profile"
-                    className="h-7 w-7 rounded-full object-cover"
-                  />
-                ) : (
-                  <User size={18} />
-                )}
-
-                <span className="max-w-[110px] truncate">
-                  {user.name || "My Profile"}
-                </span>
-
-                <ChevronDown size={15} />
-              </Link>
-
+            <div className="relative">
               <button
-                type="button"
-                onClick={handleLogout}
-                className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                onClick={() => setProfileOpen(!profileOpen)}
+                className="flex items-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-sm font-semibold text-[#0A3D6F] transition hover:bg-gray-50"
               >
-                <LogOut size={17} />
-                Logout
+                <User size={17} />
+                <span className="max-w-24 truncate">
+                  {user.fullName || user.name || "My Account"}
+                </span>
+                <ChevronDown size={15} />
               </button>
-            </>
+
+              {profileOpen && (
+                <div className="absolute right-0 top-12 z-50 w-52 overflow-hidden rounded-xl border border-gray-100 bg-white py-2 shadow-xl">
+                  <Link
+                    to="/profile"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-[#1F6FE5]"
+                  >
+                    <User size={17} />
+                    My Profile
+                  </Link>
+
+                  <Link
+                    to="/my-donations"
+                    className="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-blue-50 hover:text-[#1F6FE5]"
+                  >
+                    <ClipboardList size={17} />
+                    My Donations
+                  </Link>
+
+                  <button
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut size={17} />
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <Link
                 to="/login"
-                className="rounded-lg border border-[#0A3D6F] px-5 py-2.5 text-sm font-semibold text-[#0A3D6F] transition hover:bg-[#0A3D6F] hover:text-white"
+                className="text-sm font-semibold text-[#0A3D6F] hover:text-[#1F6FE5]"
               >
                 Login
               </Link>
 
               <Link
                 to="/signup"
-                className="rounded-lg bg-[#0A3D6F] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C9A45C] hover:text-[#071F38]"
+                className="rounded-full bg-[#1F6FE5] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0A3D6F]"
               >
                 Sign Up
               </Link>
@@ -208,121 +198,80 @@ export default function Navbar() {
 
         {/* Mobile Menu Button */}
         <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          className="rounded-lg p-2 text-[#0A3D6F] transition hover:bg-gray-100 lg:hidden"
-          aria-label="Toggle menu"
-          aria-expanded={open}
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="rounded-lg p-2 text-[#0A3D6F] hover:bg-blue-50 xl:hidden"
+          aria-label="Toggle navigation menu"
         >
-          {open ? <X size={28} /> : <Menu size={28} />}
+          {mobileOpen ? <X size={26} /> : <Menu size={26} />}
         </button>
-      </nav>
+      </div>
 
       {/* Mobile Navigation */}
-      {open && (
-        <div className="max-h-[80vh] space-y-5 overflow-y-auto border-t border-gray-100 bg-white px-6 py-5 shadow-lg lg:hidden">
-
-          {/* Website Links */}
-          {links.map(([name, path]) =>
-            path === "/donation" ? (
-              <NavLink
+      {mobileOpen && (
+        <div className="max-h-[80vh] overflow-y-auto border-t border-gray-100 bg-white px-5 py-4 shadow-lg xl:hidden">
+          <div className="flex flex-col gap-1">
+            {links.map(([label, path]) => (
+              <Link
                 key={path}
                 to={path}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center justify-center gap-3 rounded-xl border-2 border-[#C9A45C] px-5 py-3.5 font-extrabold shadow-md transition-all duration-300 ${
-                    isActive
-                      ? "bg-[#0A3D6F] text-white"
-                      : "bg-[#C9A45C] text-[#071F38] hover:bg-[#0A3D6F] hover:text-white"
-                  }`
-                }
+                className={`rounded-lg px-4 py-3 text-sm font-semibold transition ${
+                  isActive(path)
+                    ? "bg-blue-50 text-[#1F6FE5]"
+                    : "text-[#0A3D6F] hover:bg-blue-50 hover:text-[#1F6FE5]"
+                }`}
               >
-                <HandHeart size={22} />
-                <span>Donate Now</span>
-                <Heart size={17} className="fill-current" />
-              </NavLink>
-            ) : (
-              <NavLink
-                key={path}
-                to={path}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 font-semibold transition-colors ${
-                    isActive
-                      ? "text-[#C9A45C]"
-                      : "text-[#0A3D6F] hover:text-[#C9A45C]"
-                  }`
-                }
-              >
-                {path === "/faq" && <HelpCircle size={17} />}
-                {path === "/our-process" && <Workflow size={17} />}
-                {name}
-              </NavLink>
-            )
-          )}
-
-          {/* Mobile Authentication */}
-          <div className="flex flex-col gap-3 border-t border-gray-100 pt-5">
-            {user ? (
-              <>
-                <Link
-                  to="/my-donations"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-[#C9A45C] bg-[#F8F3E9] py-3 font-semibold text-[#0A3D6F] transition hover:bg-[#C9A45C]"
-                >
-                  <ClipboardList size={19} />
-                  My Donations
-                </Link>
-
-                <Link
-                  to="/profile"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-[#0A3D6F] py-3 font-semibold text-[#0A3D6F] transition hover:bg-[#0A3D6F] hover:text-white"
-                >
-                  {user.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt="Profile"
-                      className="h-6 w-6 rounded-full object-cover"
-                    />
-                  ) : (
-                    <User size={18} />
-                  )}
-
-                  {user.name || "My Profile"}
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-red-50 py-3 font-semibold text-red-600 transition hover:bg-red-100"
-                >
-                  <LogOut size={18} />
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg border border-[#0A3D6F] py-3 text-center font-semibold text-[#0A3D6F] transition hover:bg-[#0A3D6F] hover:text-white"
-                >
-                  Login
-                </Link>
-
-                <Link
-                  to="/signup"
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg bg-[#0A3D6F] py-3 text-center font-semibold text-white transition hover:bg-[#C9A45C] hover:text-[#071F38]"
-                >
-                  Sign Up
-                </Link>
-              </>
-            )}
+                {label}
+              </Link>
+            ))}
           </div>
+
+          <div className="my-4 border-t border-gray-100" />
+
+          {user ? (
+            <div className="flex flex-col gap-2">
+              <Link
+                to="/profile"
+                className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-[#0A3D6F] hover:bg-blue-50"
+              >
+                <User size={18} />
+                My Profile
+              </Link>
+
+              <Link
+                to="/my-donations"
+                className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold text-[#0A3D6F] hover:bg-blue-50"
+              >
+                <ClipboardList size={18} />
+                My Donations
+              </Link>
+
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50"
+              >
+                <LogOut size={18} />
+                Logout
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <Link
+                to="/login"
+                className="rounded-lg border border-[#0A3D6F] px-4 py-3 text-center text-sm font-semibold text-[#0A3D6F]"
+              >
+                Login
+              </Link>
+
+              <Link
+                to="/signup"
+                className="rounded-lg bg-[#1F6FE5] px-4 py-3 text-center text-sm font-semibold text-white hover:bg-[#0A3D6F]"
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
         </div>
       )}
-    </header>
+    </nav>
   );
 }
